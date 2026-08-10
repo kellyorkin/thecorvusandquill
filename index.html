@@ -3,353 +3,194 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>The Corvus & Quill</title>
+  <title>The Corvus &amp; Quill</title>
   <meta name="description" content="A cabinet of dark wonders. The Curiosities, The Library, The Reliquary, The Tavern." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Jost:wght@300;400&display=swap" rel="stylesheet" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-    :root {
-      --ink: #0d0a08;
-      --parchment: #c8b89a;
-      --parchment-light: #e0c8a8;
-      --ember: #7a4e28;
-      --ember-dark: #5a3e28;
-      --ember-deep: #3a2618;
-      --rule: #2e2218;
-      --rule-light: #1e1610;
-      --rule-faint: #160f08;
-      --gold: #8a6840;
-      --gold-muted: #b89870;
-      --stone: #4a3828;
-      --stone-dark: #2a1e12;
-    }
-
-    html { scroll-behavior: smooth; }
-
     body {
-      font-family: 'EB Garamond', Georgia, serif;
-      background: var(--ink);
-      color: var(--parchment);
+      font-family: 'Jost', sans-serif;
+      background: #05070c;
+      color: #aab6ca;
       min-height: 100vh;
-      position: relative;
     }
-
-    body::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      background-image:
-        repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.025) 2px, rgba(0,0,0,0.025) 4px),
-        repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(0,0,0,0.015) 2px, rgba(0,0,0,0.015) 4px);
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    /* ── Navigation ── */
+    a { color: #7f97c0; } a:hover { color: #cfd9e8; }
     nav {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      border-bottom: 1px solid #3a2e22;
+      position: sticky; top: 0; z-index: 100;
+      border-bottom: 1px solid #1a2233;
       padding: 0 3rem;
-      display: flex;
-      align-items: stretch;
-      justify-content: space-between;
-      background: rgba(13, 10, 8, 0.98);
+      display: flex; align-items: stretch; justify-content: space-between;
+      background: rgba(5, 7, 12, 0.97);
       backdrop-filter: blur(8px);
       min-height: 58px;
     }
-
+    a.nav-sigil { text-decoration: none; }
     .nav-sigil {
-      font-family: 'Playfair Display', serif;
-      font-size: 10px;
-      letter-spacing: 0.35em;
-      text-transform: uppercase;
-      color: var(--ember-dark);
-      display: flex;
-      align-items: center;
+      font-family: 'Jost', sans-serif;
+      font-size: 10px; letter-spacing: 0.4em; text-transform: uppercase;
+      color: #3d5480; white-space: nowrap;
+      display: flex; align-items: center;
     }
-
-    .nav-links {
-      display: flex;
-      list-style: none;
-      align-items: stretch;
-    }
-
+    a.nav-sigil:hover { color: #cfd9e8; }
+    @media (max-width: 1100px) { .nav-sigil { display: none; } }
+    .nav-links { display: flex; list-style: none; align-items: stretch; }
     .nav-links li { display: flex; align-items: stretch; }
-
     .nav-links a {
-      font-family: 'EB Garamond', serif;
-      font-size: 12px;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      color: #7a6550;
-      text-decoration: none;
-      padding: 0 1.6rem;
-      display: flex;
-      align-items: center;
-      border-left: 1px solid var(--rule-light);
-      transition: color 0.3s, background 0.3s;
-      position: relative;
+      font-family: 'Jost', sans-serif;
+      font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase;
+      color: #5c6a85; text-decoration: none;
+      padding: 0 1.6rem; display: flex; align-items: center; white-space: nowrap;
+      transition: color 0.3s; position: relative;
     }
-
+    .nav-links a.active { color: #cfd9e8; }
     .nav-links a::after {
-      content: '';
-      position: absolute;
-      bottom: 0; left: 0; right: 0;
-      height: 2px;
-      background: #6a3e1e;
-      transform: scaleX(0);
-      transition: transform 0.3s;
+      content: ''; position: absolute; bottom: 0; left: 1.6rem; right: 1.6rem;
+      height: 2px; background: #3d6fd8;
+      transform: scaleX(0); transition: transform 0.3s;
     }
-
-    .nav-links a:hover {
-      color: var(--parchment);
-      background: rgba(50, 30, 12, 0.3);
-    }
-
-    .nav-links a:hover::after { transform: scaleX(1); }
-
-    /* ── Hero ── */
+    .nav-links a:hover { color: #cfd9e8; }
+    .nav-links a:hover::after, .nav-links a.active::after { transform: scaleX(1); }
+    html { scroll-behavior: smooth; }
     .hero {
-      position: relative;
-      z-index: 1;
       min-height: 520px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
       text-align: center;
       padding: 5rem 3rem 4rem;
-      border-bottom: 1px solid var(--rule-light);
+      border-bottom: 1px solid #10141f;
+      position: relative;
     }
-
     .hero::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(ellipse at 50% 70%, rgba(80, 40, 12, 0.15) 0%, transparent 65%);
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 50% 70%, rgba(18, 38, 80, 0.16) 0%, transparent 65%);
       pointer-events: none;
     }
-
     .hero-ornament {
-      font-size: 10px;
-      letter-spacing: 0.55em;
-      text-transform: uppercase;
-      color: #4a3220;
-      margin-bottom: 2rem;
-      display: flex;
-      align-items: center;
-      gap: 1.5rem;
+      font-size: 10px; letter-spacing: 0.6em; text-transform: uppercase;
+      color: #3d5480; margin-bottom: 2rem;
+      display: flex; align-items: center; gap: 1.5rem;
     }
-
-    .hero-ornament::before,
-    .hero-ornament::after {
-      content: '';
-      display: block;
-      width: 55px;
-      height: 1px;
-      background: var(--rule);
+    .hero-ornament::before, .hero-ornament::after {
+      content: ''; display: block; width: 55px; height: 1px; background: #1a2233;
     }
-
     .site-title {
-      font-family: 'Playfair Display', serif;
-      font-size: clamp(2.8rem, 7vw, 5.6rem);
-      font-weight: 400;
-      font-style: italic;
-      color: var(--parchment-light);
-      line-height: 1.05;
-      margin-bottom: 0.4rem;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(3rem, 7.5vw, 6rem);
+      font-weight: 300; font-style: italic;
+      color: #d8e2f0; line-height: 1.18;
+      margin-bottom: 1rem;
     }
-
     .site-subtitle {
-      font-family: 'EB Garamond', serif;
-      font-size: clamp(0.65rem, 1.5vw, 0.8rem);
-      letter-spacing: 0.45em;
-      text-transform: uppercase;
-      color: var(--ember);
-      margin-top: 0.5rem;
-      display: block;
+      font-size: clamp(0.62rem, 1.5vw, 0.78rem);
+      letter-spacing: 0.5em; text-transform: uppercase;
+      color: #4a6fb0; display: block;
     }
-
     .hero-rule {
-      width: 120px;
-      height: 1px;
-      background: linear-gradient(to right, transparent, var(--ember-deep), transparent);
+      width: 120px; height: 1px;
+      background: linear-gradient(to right, transparent, #3d6fd8, transparent);
       margin: 1.8rem auto;
     }
-
     .hero-quote {
-      font-size: 1.05rem;
-      font-style: italic;
-      color: #5a4830;
-      max-width: 500px;
-      line-height: 1.85;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.25rem; font-style: italic;
+      color: #66748f; max-width: 520px; line-height: 1.85;
       margin-bottom: 2.5rem;
     }
-
     .hero-cta {
       display: inline-block;
-      font-family: 'EB Garamond', serif;
-      font-size: 11px;
-      letter-spacing: 0.45em;
-      text-transform: uppercase;
-      color: #7a5838;
-      border: 1px solid var(--rule);
+      font-size: 11px; letter-spacing: 0.45em; text-transform: uppercase;
+      color: #7f97c0;
+      border: 1px solid #24314c;
       padding: 0.85rem 2.8rem;
       text-decoration: none;
       transition: color 0.4s, border-color 0.4s, background 0.4s, letter-spacing 0.4s;
     }
-
     .hero-cta:hover {
-      color: #c8a878;
-      border-color: #5a3e20;
-      background: rgba(70, 40, 15, 0.15);
+      color: #cfd9e8; border-color: #3d6fd8;
+      background: rgba(20, 40, 90, 0.15);
       letter-spacing: 0.55em;
     }
-
-    /* ── Featured Quote ── */
     .featured-quote {
-      position: relative;
-      z-index: 1;
       padding: 3.5rem 5rem;
-      border-bottom: 1px solid var(--rule-faint);
-      background: #090705;
+      border-bottom: 1px solid #0f141f;
+      background: #04060a;
       text-align: center;
     }
-
     .featured-quote blockquote {
-      font-family: 'Playfair Display', serif;
-      font-size: clamp(1.3rem, 2.5vw, 1.9rem);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.4rem, 2.5vw, 2rem);
       font-style: italic;
-      color: var(--gold);
-      line-height: 1.65;
-      max-width: 640px;
-      margin: 0 auto 1.2rem;
+      color: #8fa8d0; line-height: 1.65;
+      max-width: 640px; margin: 0 auto 1.2rem;
     }
-
     .featured-quote cite {
-      font-size: 10px;
-      letter-spacing: 0.45em;
-      text-transform: uppercase;
-      color: #3a2818;
-      font-style: normal;
+      font-size: 10px; letter-spacing: 0.5em; text-transform: uppercase;
+      color: #33476b; font-style: normal;
     }
-
-    /* ── Rooms Grid ── */
     .rooms-grid {
-      position: relative;
-      z-index: 1;
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      border-bottom: 1px solid var(--rule-faint);
+      border-bottom: 1px solid #0f141f;
     }
-
     @media (max-width: 800px) {
       .rooms-grid { grid-template-columns: repeat(2, 1fr); }
       .room-card:nth-child(2) { border-right: none; }
     }
-
     @media (max-width: 500px) {
       .rooms-grid { grid-template-columns: 1fr; }
       .room-card { border-right: none !important; }
     }
-
     .room-card {
       padding: 2.8rem 2rem;
-      border-right: 1px solid var(--rule-faint);
+      border-right: 1px solid #0f141f;
       transition: background 0.4s;
       text-decoration: none;
       display: block;
     }
-
     .room-card:last-child { border-right: none; }
-    .room-card:hover { background: rgba(35, 20, 8, 0.6); }
-
+    .room-card:hover { background: rgba(12, 20, 38, 0.6); }
     .room-number {
-      font-size: 9px;
-      letter-spacing: 0.55em;
-      text-transform: uppercase;
-      color: #3a2818;
-      margin-bottom: 1.5rem;
-      display: flex;
-      align-items: center;
-      gap: 0.7rem;
+      font-size: 9px; letter-spacing: 0.55em; text-transform: uppercase;
+      color: #33476b; margin-bottom: 1.5rem;
+      display: flex; align-items: center; gap: 0.7rem;
     }
-
-    .room-number::after {
-      content: '';
-      flex: 1;
-      height: 1px;
-      background: #1e140c;
-    }
-
+    .room-number::after { content: ''; flex: 1; height: 1px; background: #131a28; }
     .room-card h2 {
-      font-family: 'Playfair Display', serif;
-      font-size: 1.25rem;
-      font-weight: 400;
-      font-style: italic;
-      color: var(--gold-muted);
-      line-height: 1.25;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.45rem; font-weight: 400; font-style: italic;
+      color: #aabdd8; line-height: 1.25;
       margin-bottom: 0.9rem;
     }
-
     .room-card p {
-      font-size: 0.9rem;
-      line-height: 1.9;
-      color: var(--stone);
+      font-size: 0.88rem; line-height: 1.85;
+      color: #5c6a85; font-weight: 300;
     }
-
     .room-enter {
-      display: inline-block;
-      margin-top: 1.5rem;
-      font-size: 10px;
-      letter-spacing: 0.35em;
-      text-transform: uppercase;
-      color: #5a3e22;
-      border-bottom: 1px solid #2a1e10;
-      padding-bottom: 2px;
+      display: inline-block; margin-top: 1.5rem;
+      font-size: 10px; letter-spacing: 0.35em; text-transform: uppercase;
+      color: #3d5480;
+      border-bottom: 1px solid #16203a; padding-bottom: 2px;
       transition: color 0.3s, border-color 0.3s;
     }
-
-    .room-card:hover .room-enter {
-      color: var(--gold);
-      border-color: #5a3e22;
-    }
-
-    /* ── Footer ── */
+    .room-card:hover .room-enter { color: #7f97c0; border-color: #3d6fd8; }
     footer {
-      position: relative;
-      z-index: 1;
       padding: 1.2rem 3rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #060402;
-      border-top: 1px solid #120d08;
+      display: flex; align-items: center; justify-content: space-between;
+      background: #030407;
+      border-top: 1px solid #0d1017;
     }
-
     .footer-wordmark {
-      font-family: 'Playfair Display', serif;
-      font-size: 1.1rem;
-      font-style: italic;
-      color: #2a1e12;
-      letter-spacing: 0.08em;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.1rem; font-style: italic;
+      color: #2a3a58; letter-spacing: 0.08em;
     }
-
     .footer-note {
-      font-size: 10px;
-      letter-spacing: 0.3em;
-      text-transform: uppercase;
-      color: #1e150c;
+      font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase;
+      color: #1c2740;
     }
-
     @media (max-width: 700px) {
       nav { padding: 0 1.5rem; }
-      .nav-sigil { display: none; }
       .nav-links a { padding: 0 0.9rem; font-size: 10px; }
       .featured-quote { padding: 2.5rem 2rem; }
       footer { flex-direction: column; gap: 0.5rem; text-align: center; }
@@ -357,35 +198,33 @@
   </style>
 </head>
 <body>
-
   <nav>
-    <span class="nav-sigil">&#10022; Est. MMXXVI &#10022;</span>
+    <span class="nav-sigil">Est. MMXXVI</span>
     <ul class="nav-links">
+      <li><a href="index.html" class="active">The Entrance</a></li>
       <li><a href="curiosities.html">The Curiosities</a></li>
       <li><a href="library.html">The Library</a></li>
       <li><a href="reliquary.html">The Reliquary</a></li>
       <li><a href="tavern.html">The Tavern</a></li>
     </ul>
-    <span class="nav-sigil">&#10022; The Corvus &amp; Quill &#10022;</span>
+    <a class="nav-sigil" href="index.html">The Corvus &amp; Quill</a>
   </nav>
-
   <section class="hero">
-    <div class="hero-ornament">&#10070; Welcome &#10070;</div>
+    <div class="hero-ornament">Welcome</div>
     <h1 class="site-title">The Corvus &amp; Quill</h1>
-    <span class="site-subtitle">&#10022; a cabinet of dark wonders &#10022;</span>
+    <span class="site-subtitle">a cabinet of dark wonders</span>
     <div class="hero-rule"></div>
     <p class="hero-quote">
-      "Deep into that darkness peering, long I stood there wondering, fearing,
-      doubting, dreaming dreams no mortal ever dared to dream before."
+      "The image is no images
+It's not what it seems."
     </p>
     <a href="curiosities.html" class="hero-cta">Enter</a>
   </section>
-
   <section class="featured-quote">
-    <blockquote>"Quoth the Raven, Nevermore."</blockquote>
+    <blockquote>"Deep into that darkness peering, long I stood there wondering, fearing,
+doubting, dreaming dreams no mortals ever dared to dream before"</blockquote>
     <cite>&#8212; Edgar Allan Poe &nbsp;&#183;&nbsp; The Raven, 1845</cite>
   </section>
-
   <section class="rooms-grid">
     <a class="room-card" href="curiosities.html" id="curiosities">
       <div class="room-number">I</div>
@@ -412,11 +251,9 @@
       <span class="room-enter">Enter the room</span>
     </a>
   </section>
-
   <footer>
     <span class="footer-wordmark">The Corvus &amp; Quill</span>
     <span class="footer-note">&#10022; thecorvusandquill.com &#10022;</span>
   </footer>
-
 </body>
 </html>
