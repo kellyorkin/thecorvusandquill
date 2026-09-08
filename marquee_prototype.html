@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Marquee — prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poiret+One&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a0f; --panel:#141109; --gold:#c9a35c; --amber:#f3c24c;
+    --glow:rgba(243,194,76,.55); --black:#07070b; --red:#c0392b;
+    --cream:#f6edd8; --green:#7fd18a;
+    /* well box as % of the housing image — nudge these to seat the board */
+    --wl:12%; --wr:12%; --wt:36%; --wb:27%;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;
+    -webkit-tap-highlight-color:transparent;}
+  body{background:radial-gradient(circle at 50% 22%,#1a160e 0%,var(--bg) 60%);
+    color:var(--cream);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    min-height:100vh;display:flex;flex-direction:column;align-items:center;overflow:hidden;}
+  #stage{width:100%;max-width:460px;padding:14px;display:flex;flex-direction:column;
+    align-items:center;gap:14px;}
+
+  /* ---- Marquee housing ---- */
+  #marquee{width:100%;background:linear-gradient(#1c1810,#0d0b06);
+    border:2px solid var(--gold);border-radius:14px;padding:16px 14px 20px;
+    box-shadow:0 8px 30px rgba(0,0,0,.7),inset 0 0 24px rgba(0,0,0,.6);position:relative;}
+  .crown{display:flex;justify-content:center;gap:8px;margin-bottom:14px;}
+  .tube{width:16px;height:30px;border-radius:8px;background:radial-gradient(circle at 50% 35%,#3a2f14,#100c05);
+    border:1px solid #2a2110;box-shadow:inset 0 0 6px #000;transition:.3s;}
+  .tube.lit{background:radial-gradient(circle at 50% 35%,#ffcf5a,#7a4d0a);
+    box-shadow:0 0 10px var(--glow),0 0 18px rgba(243,194,76,.35),inset 0 0 4px #fff3d0;}
+  .tube.spent{background:radial-gradient(circle at 50% 35%,#c0392b,#3a0f0a);
+    box-shadow:0 0 8px rgba(192,57,43,.6);}
+
+  .topbar{display:flex;justify-content:space-between;align-items:center;width:100%;
+    font-family:'Poiret One',sans-serif;font-size:14px;letter-spacing:2px;color:var(--gold);margin-bottom:10px;}
+  #speed{color:var(--amber);}
+
+  /* ---- housing (the real marquee art) ---- */
+  #housing{position:relative;width:100%;max-width:460px;}
+  #housing img{width:100%;display:block;filter:drop-shadow(0 10px 26px rgba(0,0,0,.6));}
+  #well{position:absolute;left:var(--wl);right:var(--wr);top:var(--wt);bottom:var(--wb);
+    display:flex;align-items:center;justify-content:center;}
+
+  /* ---- crown cathode tubes: pure living glow (never marred) ---- */
+  #tubes{position:absolute;inset:0;pointer-events:none;}
+  .tubefx{position:absolute;transform:translate(-50%,-50%);width:3.6%;height:11%;}
+  .tubefx .bloom{position:absolute;inset:-45%;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,214,120,.6),rgba(255,180,60,.18) 52%,transparent 72%);
+    animation:pulse 2.8s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:.9;transform:scale(1)}50%{opacity:.55;transform:scale(.93)}}
+  /* ---- strike line: fills red as you lose spots ---- */
+  .strikeline{display:flex;gap:6px;justify-content:center;}
+  .spip{width:36px;height:5px;border-radius:3px;background:#332c1c;transition:.35s;}
+  .spip.lost{background:var(--red);box-shadow:0 0 9px rgba(192,57,43,.75);animation:pop .3s;}
+
+  /* ---- flip board (current word, Solari riffle) — now sits inside the well ---- */
+  #board{display:flex;justify-content:center;gap:3px;perspective:700px;}
+  .tile{width:36px;height:50px;background:linear-gradient(#191919,#0c0c0c);
+    border:1px solid #262019;border-radius:5px;display:grid;place-items:center;
+    font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:26px;color:var(--amber);
+    text-shadow:0 0 8px rgba(243,194,76,.35);cursor:pointer;position:relative;
+    overflow:hidden;transform-origin:center;transform-style:preserve-3d;}
+  .tile::after{content:"";position:absolute;left:3px;right:3px;top:50%;height:1px;
+    background:rgba(0,0,0,.85);z-index:2;}
+  .tile.through{color:#fff6d8;text-shadow:0 0 14px var(--amber),0 0 22px var(--glow);
+    background:linear-gradient(#2a2412,#141007);}
+  .tile.good{animation:pop .3s;color:var(--green);text-shadow:0 0 16px var(--green);}
+  .tile.bad{animation:shake .3s;color:var(--red);text-shadow:0 0 16px var(--red);}
+  .tile.have{color:var(--gold);}
+  @keyframes pop{50%{transform:scale(1.22)}}
+  @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+  /* ---- length blanks + pool ---- */
+  .row{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;}
+  .blank{width:22px;height:3px;background:#3a3220;border-radius:2px;}
+  .blank.done{background:var(--amber);box-shadow:0 0 8px var(--glow);}
+  #pool{min-height:34px;}
+  .chip{width:30px;height:34px;background:linear-gradient(#243244,#122033);color:#cfe6ff;
+    border-radius:6px;display:grid;place-items:center;font-weight:700;font-size:15px;
+    font-family:Georgia,serif;box-shadow:0 2px 4px rgba(0,0,0,.5);animation:pop .3s;}
+  .label{font-family:'Poiret One',sans-serif;font-size:12px;letter-spacing:3px;color:var(--gold);text-transform:uppercase;opacity:.85;}
+
+  /* ---- controls ---- */
+  .controls{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--gold);}
+  .toggle{display:flex;align-items:center;gap:6px;cursor:pointer;}
+  .btn{background:var(--gold);color:#000;border:none;padding:9px 18px;font-weight:700;
+    border-radius:6px;cursor:pointer;font-size:13px;letter-spacing:.5px;}
+  .btn.ghost{background:transparent;color:var(--gold);border:1px solid var(--gold);}
+
+  /* ---- overlays ---- */
+  .overlay{position:fixed;inset:0;background:rgba(5,5,8,.93);display:flex;
+    flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:26px;
+    text-align:center;z-index:20;overflow-y:auto;}
+  .rules{max-width:340px;text-align:left;display:flex;flex-direction:column;gap:9px;margin:2px 0;}
+  .rules p{font-size:13.5px;line-height:1.45;color:var(--cream);}
+  .rules b{color:var(--amber);font-family:'Poiret One',sans-serif;letter-spacing:.5px;}
+  .overlay h1{font-family:'Poiret One',Georgia,serif;color:var(--amber);font-size:34px;letter-spacing:4px;
+    text-shadow:0 0 18px var(--glow);}
+  .overlay p{max-width:340px;line-height:1.55;font-size:14px;color:var(--cream);}
+  .overlay .big{font-size:24px;color:var(--gold);letter-spacing:6px;font-family:'Poiret One',Georgia,serif;}
+  #solveInput{font-size:22px;letter-spacing:6px;text-align:center;text-transform:uppercase;
+    padding:10px;width:220px;border-radius:6px;border:1px solid var(--gold);background:#0d0b06;
+    color:var(--amber);font-family:Georgia,serif;}
+  .hidden{display:none!important;}
+  .hint{font-size:12px;color:var(--gold);opacity:.75;}
+  #badge{width:280px;max-width:82%;margin-bottom:-6px;mix-blend-mode:screen;
+    filter:drop-shadow(0 0 26px rgba(243,194,76,.45));animation:badgePop .6s cubic-bezier(.2,1.3,.4,1);}
+  @keyframes badgePop{0%{transform:scale(.4) rotate(-10deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+  #badge.locked{filter:grayscale(1) brightness(.7);opacity:.6;}   /* training preview: unmistakably not the real one */
+  .masthead{width:92%;max-width:440px;filter:drop-shadow(0 6px 22px rgba(0,0,0,.6));
+    animation:badgePop .6s cubic-bezier(.2,1.3,.4,1);}
+  .tagline{font-family:Georgia,serif;font-style:italic;color:var(--gold);
+    letter-spacing:1px;font-size:15px;margin-top:-2px;}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="housing">
+    <img src="LargeDeco.png" alt="Deco marquee">
+    <div id="tubes"></div>
+    <div id="well"><div id="board"></div></div>
+  </div>
+  <div class="topbar" style="max-width:420px;width:100%;margin-top:8px;">
+    <span id="targetName">WORD · 6</span>
+    <span id="speed">⚡ 1.0×</span>
+  </div>
+  <div class="row" id="blanks" style="margin-top:6px;"></div>
+
+  <div class="label">collected</div>
+  <div class="row" id="pool"></div>
+  <div class="label" style="margin-top:10px;">strikes</div>
+  <div class="strikeline" id="strikeline"></div>
+
+  <div class="controls">
+    <label class="toggle"><input type="checkbox" id="training" checked> Training (glow the recurring letter)</label>
+  </div>
+  <div style="display:flex;gap:10px;">
+    <button class="btn ghost" onclick="newGame()">New word</button>
+    <button class="btn ghost" onclick="previewBadge()">Preview badge</button>
+  </div>
+  <p class="hint" style="max-width:370px;text-align:center;">
+    One letter appears in <b>every</b> word for a stretch — that's a letter of the hidden word.
+    Watch a couple, spot it, tap it once it settles. Tapping a letter that isn't in the word = a strike.
+    Collect all the letters, then unscramble.
+  </p>
+</div>
+
+<!-- Start -->
+<div class="overlay" id="start">
+  <img class="masthead" src="masthead.png" alt="Marquee">
+  <p class="tagline">Spot the ringer. Know your onions.</p>
+  <p>A secret word is hidden in the feed. Words riffle past one by one — and for a short
+     stretch, they all share a single letter. That shared letter belongs to the hidden word.</p>
+  <div class="rules">
+    <p><b>Spot the ringer.</b> Watch the stream, find the repeating letter, and tap it once the word settles — it's banked in your pool.</p>
+    <p><b>Catch the turn.</b> The repeating letter shifts without warning. Stay sharp.</p>
+    <p><b>Mind the strikes.</b> A false letter costs a strike — six and you're out.</p>
+    <p><b>Feel the heat.</b> The stream speeds up as you go.</p>
+  </div>
+  <p class="hint">Keep Training on to glow the ringer while you learn the rhythm — turn it off to earn the badge for real.</p>
+  <button class="btn" onclick="startGame()">Start</button>
+</div>
+
+<!-- Endgame: unscramble -->
+<div class="overlay hidden" id="endgame">
+  <h1>UNSCRAMBLE</h1>
+  <p>You got the goods — now make sense of 'em:</p>
+  <div class="row" id="scrambled"></div>
+  <input id="solveInput" maxlength="8" autocomplete="off" autocapitalize="characters">
+  <div style="display:flex;gap:10px;">
+    <button class="btn" onclick="checkSolve()">Solve</button>
+    <button class="btn ghost" onclick="revealAnswer()">Give up</button>
+  </div>
+  <p id="solveMsg" class="hint"></p>
+</div>
+
+<!-- Win / Lose -->
+<div class="overlay hidden" id="over">
+  <img id="badge" class="hidden" src="PerfectScoreBadge.png" alt="perfect">
+  <h1 id="overTitle">—</h1>
+  <p id="overMsg"></p>
+  <button class="btn" onclick="newGame()">Play again</button>
+</div>
+
+<script>
+/* --- word list inlined so the prototype is self-contained (can't lose its pool on a cleanup) --- */
+const POOL = ["about", "search", "other", "which", "their", "there", "contact", "first", "would", "these", "click", "service", "price", "people", "state", "health", "world", "music", "should", "product", "system", "policy", "number", "please", "support", "message", "after", "video", "where", "rights", "public", "books", "school", "through", "links", "review", "years", "order", "privacy", "items", "company", "group", "under", "general", "reviews", "program", "games", "could", "great", "united", "hotel", "center", "store", "travel", "report", "member", "details", "terms", "before", "hotels", "right", "because", "local", "those", "using", "results", "office", "design", "posted", "address", "within", "states", "phone", "subject", "between", "forum", "family", "based", "black", "check", "special", "prices", "index", "being", "women", "today", "south", "project", "pages", "version", "section", "found", "sports", "house", "related", "county", "photo", "members", "power", "while", "network", "systems", "three", "total", "place", "without", "access", "think", "north", "current", "posts", "media", "control", "water", "history", "since", "guide", "board", "change", "white", "small", "rating", "during", "return", "account", "times", "sites", "level", "digital", "profile", "events", "hours", "image", "title", "another", "shall", "class", "still", "money", "quality", "every", "listing", "content", "country", "private", "little", "visit", "tools", "reply", "compare", "movies", "include", "college", "value", "article", "provide", "source", "author", "press", "learn", "around", "print", "course", "process", "stock", "credit", "point", "science", "sales", "english", "estate", "select", "windows", "photos", "thread", "large", "gallery", "table", "however", "market", "library", "really", "action", "start", "series", "model", "human", "second", "movie", "forums", "march", "better", "yahoo", "going", "medical", "friend", "server", "study", "staff", "again", "looking", "issues", "never", "users", "street", "topic", "comment", "things", "working", "against", "person", "below", "mobile", "party", "payment", "student", "offers", "legal", "above", "recent", "stores", "problem", "memory", "social", "august", "quote", "story", "options", "rates", "create", "young", "field", "paper", "single", "example", "girls", "latest", "changes", "night", "texas", "poker", "status", "browse", "issue", "range", "seller", "court", "always", "result", "audio", "light", "write", "offer", "groups", "given", "files", "event", "release", "request", "china", "making", "picture", "needs", "might", "month", "major", "areas", "future", "space", "cards", "meeting", "become", "child", "enter", "share", "similar", "garden", "schools", "million", "added", "listed", "energy", "popular", "stories", "journal", "reports", "welcome", "central", "images", "notice", "radio", "until", "color", "council", "track", "archive", "others", "format", "least", "society", "months", "safety", "friends", "trade", "edition", "further", "updated", "having", "already", "green", "studies", "close", "common", "drive", "several", "living", "called", "short", "display", "limited", "powered", "means", "daily", "beach", "natural", "whether", "period", "weather", "average", "window", "region", "island", "record", "direct", "records", "costs", "style", "front", "update", "parts", "early", "miles", "sound", "present", "either", "works", "written", "federal", "hosting", "rules", "final", "adult", "tickets", "thing", "centre", "cheap", "finance", "minutes", "third", "gifts", "reading", "topics", "cover", "usually", "videos", "percent", "getting", "global", "player", "lyrics", "often", "submit", "amount", "watch", "though", "thanks", "deals", "various", "words", "weight", "heart", "choose", "points", "error", "camera", "clear", "receive", "domain", "methods", "chapter", "makes", "beauty", "manager", "taken", "models", "known", "cases", "simple", "quick", "license", "whole", "annual", "later", "basic", "shows", "church", "method", "active", "figure", "holiday", "enough", "along", "among", "death", "writing", "speed", "brand", "higher", "effects", "created", "yellow", "kingdom", "thought", "stuff", "french", "storage", "japan", "doing", "loans", "shoes", "entry", "nature", "orders", "summary", "growth", "notes", "agency", "western", "income", "force", "overall", "river", "package", "players", "engine", "album", "started", "views", "plans", "double", "build", "screen", "types", "lines", "across", "needed", "season", "apply", "someone", "printer", "believe", "effect", "asked", "casino", "volume", "cross", "anyone", "silver", "inside", "mature", "rather", "weeks", "supply", "nothing", "certain", "running", "lower", "union", "jewelry", "names", "skills", "islands", "advice", "career", "rental", "leave", "teens", "woman", "sellers", "middle", "cable", "taking", "values", "coming", "object", "lesbian", "machine", "length", "score", "client", "returns", "capital", "follow", "sample", "shown", "culture", "flash", "choice", "courses", "airport", "foreign", "artist", "outside", "levels", "channel", "letter", "phones", "ideas", "summer", "allow", "degree", "button", "homes", "super", "matter", "custom", "almost", "located", "editor", "cause", "focus", "rooms", "female", "primary", "cancer", "numbers", "reason", "browser", "spring", "answer", "voice", "purpose", "feature", "comes", "police", "cameras", "brown", "ratings", "forms", "glass", "happy", "smith", "wanted", "thank", "unique", "survey", "prior", "sport", "ready", "animal", "sources", "regular", "secure", "simply", "station", "round", "option", "master", "valley", "rentals", "built", "blood", "improve", "larger", "earth", "parents", "impact", "kitchen", "strong", "wedding", "ground", "owners", "disease", "perfect", "classic", "basis", "command", "cities", "express", "award", "peter", "ensure", "extra", "pussy", "budget", "rated", "guides", "success", "maximum", "quite", "amazon", "warning", "horse", "forward", "flowers", "stars", "lists", "owner", "retail", "animals", "useful", "housing", "takes", "bring", "catalog", "trying", "mother", "traffic", "joined", "input", "agent", "valid", "modern", "senior", "grand", "testing", "trial", "charge", "units", "instead", "normal", "wrote", "ships", "entire", "leading", "metal", "fitness", "opinion", "output", "funds", "greater", "likely", "develop", "artists", "guest", "seems", "trust", "session", "century", "grade", "dating", "pacific", "filter", "mailing", "vehicle", "longer", "behind", "panel", "floor", "german", "buying", "match", "default", "require", "outdoor", "morning", "allows", "protein", "plant", "partner", "authors", "boards", "faculty", "parties", "mission", "string", "sense", "stage", "goods", "unless", "target", "except", "ability", "maybe", "moving", "brands", "places", "pretty", "winter", "battery", "youth", "boston", "incest", "medium", "break", "dance", "itself", "defined", "papers", "playing", "awards", "studio", "reader", "virtual", "device", "answers", "remote", "apple", "offered", "theory", "enjoy", "remove", "surface", "minimum", "visual", "variety", "martin", "manual", "block", "agents", "repair", "civil", "steel", "songs", "fixed", "wrong", "hands", "finally", "updates", "desktop", "classes", "paris", "sector", "jersey", "fully", "father", "quotes", "officer", "driver", "respect", "unknown", "worth", "teacher", "workers", "fucking", "peace", "campus", "showing", "coast", "benefit", "funding", "devices", "grant", "agree", "fiction", "watches", "careers", "beyond", "museum", "former", "complex", "parent", "setting", "scale", "stand", "economy", "highest", "helpful", "monthly", "frame", "musical", "chief", "gives", "bottom", "detail", "changed", "heard", "begin", "royal", "clean", "switch", "largest", "titles", "justice", "connect", "bible", "basket", "applied", "weekly", "demand", "suite", "square", "advance", "auction", "allowed", "correct", "nation", "selling", "piece", "sheet", "seven", "older", "species", "cells", "module", "resort", "random", "pricing", "motion", "looks", "fashion", "monitor", "trading", "forest", "calls", "whose", "couple", "giving", "chance", "vision", "ending", "clients", "actions", "listen", "discuss", "accept", "naked", "markets", "lowest", "highly", "appear", "lives", "leather", "patient", "actual", "stone", "perhaps", "persons", "tests", "village", "amateur", "factors", "coffee", "buyer", "easily", "poster", "closed", "balance", "replies", "initial", "label", "canon", "league", "waste", "minute", "chair", "fishing", "effort", "phase", "fields", "fantasy", "letters", "motor", "context", "install", "shirt", "apparel", "crime", "count", "breast", "quickly", "dollars", "claim", "driving", "surgery", "patch", "doctor", "reduce", "brought", "himself", "enable", "leader", "diamond", "servers", "alone", "seconds", "jones", "keyword", "flight", "pocket", "saint", "freedom", "drugs", "joint", "premium", "fresh", "upgrade", "factor", "growing", "stream", "hearing", "eastern", "therapy", "entries", "dates", "signed", "upper", "serious", "prime", "limit", "began", "louis", "steps", "errors", "shops", "bondage", "efforts", "creek", "worked", "urban", "sorted", "myself", "tours", "labor", "nursing", "defense", "heavy", "covered", "expert", "protect", "solid", "became", "orange", "prevent", "theme", "marine", "guitar", "finding", "saying", "spirit", "claims", "porno", "affairs", "touch", "towards", "goals", "suggest", "branch", "charges", "serve", "reasons", "magic", "mount", "smart", "talking", "avoid", "manage", "corner", "element", "birth", "virus", "abuse", "quarter", "tables", "define", "racing", "facts", "column", "plants", "faith", "chain", "avenue", "missing", "moved", "reach", "mental", "viewed", "moment", "attack", "sorry", "centers", "opening", "damage", "reserve", "recipes", "gamma", "plastic", "produce", "placed", "truth", "counter", "failure", "follows", "weekend", "dollar", "films", "bridge", "native", "owned", "draft", "chart", "played", "readers", "clubs", "equal", "shirts", "profit", "leaders", "posters", "expect", "parking", "codes", "kinds", "golden", "teams", "senate", "forces", "funny", "brother", "turned", "tried", "pattern", "named", "theatre", "laser", "earlier", "sponsor", "harry", "objects", "delete", "evening", "nuclear", "taxes", "mouse", "signal", "issued", "brain", "sexual", "dream", "false", "flower", "passed", "falls", "promote", "stated", "stats", "appears", "carry", "decided", "covers", "hello", "designs", "tourism", "adults", "clips", "savings", "graphic", "binding", "brief", "ended", "winning", "eight", "script", "served", "wants", "dining", "alert", "queen", "credits", "clearly", "handle", "sweet", "truck", "enlarge", "revenue", "measure", "votes", "looked", "ocean", "flights", "experts", "signs", "depth", "logged", "laptop", "vintage", "train", "exactly", "explore", "concept", "nearly", "reality", "forgot", "origin", "gaming", "feeds", "billion", "faster", "bought", "nations", "route", "broken", "frank", "alaska", "battle", "anime", "speak", "query", "equity", "speech", "rural", "shared", "sounds", "judge", "bytes", "forced", "fight", "height", "speaker", "filed", "obtain", "offices", "remain", "managed", "failed", "banks", "secret", "kelly", "leads", "theater", "springs", "perform", "healthy", "assets", "injury", "joseph", "drivers", "lawyer", "figures", "married", "sharing", "portal", "waiting", "gratis", "banking", "toward", "assist", "conduct", "calling", "serving", "comics", "matters", "houses", "postal", "wales", "minor", "finish", "noted", "reduced", "physics", "spent", "extreme", "samples", "removed", "helps", "singles", "cycle", "amounts", "contain", "sleep", "brazil", "static", "scene", "hunter", "crystal", "famous", "writer", "drink", "academy", "dynamic", "gender", "colour", "vendor", "regions", "junior", "rings", "meaning", "ladies", "henry", "ticket", "guess", "agreed", "soccer", "import", "posting", "instant", "viewing", "aspects", "ahead", "scheme", "utility", "preview", "manner", "matrix", "devel", "despite", "turkey", "proper", "degrees", "delta", "seeking", "inches", "phoenix", "shares", "voyeur", "comfort", "colors", "cisco", "alpha", "appeal", "cruise", "bonus", "adobe", "smoking", "becomes", "drives", "trees", "achieve", "dress", "dealer", "nearby", "carried", "happen", "refer", "miller", "clothes", "caused", "luxury", "babes", "frames", "indeed", "circuit", "layer", "printed", "removal", "easier", "adding", "mostly", "prints", "spend", "factory", "revised", "optical", "amazing", "clock", "suites", "feeling", "hidden", "serial", "relief", "ratio", "planet", "copies", "recipe", "permit", "seeing", "proof", "tennis", "bedroom", "empty", "bureau", "ideal", "specs", "pieces", "parks", "dinner", "lawyers", "stress", "cream", "trends", "boxes", "hills", "fourth", "advisor", "aware", "shape", "remains", "firms", "generic", "usage", "charts", "mixed", "census", "exist", "wheel", "transit", "compact", "poetry", "lights", "angel", "keeping", "attempt", "matches", "width", "noise", "engines", "forget", "array", "climate", "alcohol", "greek", "sister", "walking", "explain", "smaller", "newest", "extent", "sharp", "export", "modules", "occur", "knows", "concern", "backup", "holding", "trouble", "spread", "coach", "expand", "jordan", "affect", "virgin", "raised", "dealers", "helping", "totally", "plate", "blonde", "organic", "albums", "cheats", "guests", "hosted", "agenda", "anyway", "tracks", "logic", "prince", "circle", "grants", "leaving", "cooking", "respond", "sizes", "plain", "entered", "launch", "costa", "trail", "symbol", "crafts", "highway", "buddy", "setup", "booking", "fiscal", "styles", "filled", "notify", "blues", "portion", "scope", "cables", "cotton", "biology", "dental", "killed", "border", "ancient", "debate", "starts", "causes", "leisure", "learned", "opened", "husband", "crazy", "concert", "scores", "comedy", "adopted", "linear", "bears", "carrier", "edited", "mouth", "meter", "linked", "reflect", "deliver", "wonder", "lessons", "fruit", "begins", "reform", "alerts", "treated", "assume", "confirm", "neither", "lewis", "leaves", "replace", "checks", "reached", "blowjob", "safari", "sugar", "stick", "enabled", "genre", "slide", "tested", "enhance", "exact", "bound", "adapter", "formal", "hockey", "storm", "micro", "laptops", "showed", "editors", "threads", "supreme", "dolls", "cancel", "limits", "weapons", "paint", "delay", "pilot", "outlet", "novel", "ultra", "winner", "episode", "potter", "plays", "modify", "oxford", "truly", "patent", "eating", "planned", "lodge", "mirror", "kernel", "stocks", "buyers", "charged", "broad", "chosen", "swiss", "labour", "nights", "behalf", "liquid", "salary", "foods", "gourmet", "guard", "saving", "empire", "resume", "twenty", "newly", "raise", "prepare", "avatar", "illegal", "helped", "premier", "decide", "consent", "drama", "contest", "bands", "lunch", "dildo", "audit", "chamber", "guinea", "muscle", "polls", "typical", "tower", "yours", "chicken", "attend", "shower", "sending", "tonight", "shell", "seemed", "formula", "solar", "catch", "doubt", "finder", "unable", "periods", "tasks", "attacks", "doors", "resorts", "biggest", "visitor", "forth", "insert", "gateway", "alumni", "drawing", "ordered", "happens", "romance", "split", "themes", "powers", "heaven", "twice", "focused", "bargain", "asking", "blocks", "hunting", "shift", "bodies", "cutting", "writers", "marks", "loved", "mapping", "birds", "indexed", "saved", "paying", "cartoon", "shots", "granted", "choices", "carbon", "crisis", "outlook", "massive", "bright", "treat", "header", "poverty", "formed", "piano", "sheets", "plasma", "mystery", "journey", "bidding", "risks", "banner", "charter", "ports", "dreams", "stands", "teach", "rapid", "hairy", "reverse", "deposit", "seminar", "wheels", "specify", "dutch", "formats", "depends", "boots", "holds", "router", "editing", "folder", "upload", "pulse", "voting", "courts", "notices", "metro", "strip", "pearl", "airline", "regard", "exists", "smooth", "strike", "narrow", "threat", "surveys", "sitting", "putting", "trailer", "castle", "gardens", "missed", "antique", "labels", "willing", "acting", "heads", "stored", "logos", "density", "hundred", "strange", "breasts", "mention", "honda", "amended", "operate", "bills", "stable", "opera", "doctors", "lesson", "cinema", "asset", "blank", "severe", "deluxe", "humor", "lived", "fabric", "visits", "tight", "domains", "flying", "berlin", "siemens", "meant", "capture", "pounds", "buffalo", "plane", "desire", "camping", "meets", "welfare", "caught", "marked", "driven", "bottle", "massage", "rubber", "closing", "legend", "grace", "python", "monster", "villa", "columns", "cookies", "inner", "entity", "cruises", "holder", "roman", "duties", "erotic", "ethics", "forever", "dragon", "captain", "imagine", "brings", "heating", "scripts", "stereo", "taste", "dealing", "commit", "liberal", "trips", "sides", "turns", "cache", "jacket", "oracle", "lease", "hobbies", "proud", "excess", "console", "giant", "shipped", "seats", "alarm", "voltage", "usual", "loading", "stamps", "angle", "vinyl", "mining", "ongoing", "worst", "imaging", "betting", "liberty", "convert", "analyst", "garage", "thongs", "morgan", "derived", "honor", "eagle", "pants", "nurse", "prayer", "quiet", "postage", "cheese", "comic", "crown", "maker", "crack", "picks", "fetish", "applies", "casinos", "smoke", "apache", "filters", "craft", "apart", "fellow", "blind", "lounge", "coins", "gross", "horror", "capable", "elected", "victory", "mainly", "ethnic", "actor", "finds", "fifth", "citizen", "prize", "occurs", "anytime", "lecture", "layout", "horses", "dirty", "donate", "taught", "worker", "alive", "temple", "prove", "wings", "breaks", "genetic", "waters", "promise", "prefer", "ridge", "cabinet", "modem", "tiffany", "collect", "streets", "vector", "shaved", "turning", "buffer", "purple", "mutual", "syntax", "prison", "skill", "chairs", "moves", "inquiry", "checked", "exhibit", "throw", "trend", "sierra", "visible", "desert", "oldest", "busty", "mercury", "worse", "summit", "victims", "spaces", "burning", "escape", "coupons", "boats", "glance", "arcade", "tells", "obvious", "fiber", "graph", "talks", "filing", "foster", "passing", "awarded", "trials", "tissue", "masters", "bonds", "commons", "fraud", "arrival", "pottery", "roger", "aspect", "awesome", "counts", "priced", "crash", "desired", "inter", "closer", "assumes", "heights", "shadow", "riding", "expense", "grove", "venture", "clinic", "healing", "packet", "spray", "studios", "buttons", "funded", "winners", "extend", "roads", "rolling", "nelson", "arrived", "creates", "faces", "tourist", "mayor", "murder", "senator", "yield", "grades", "digest", "lodging", "hence", "radar", "rescue", "losses", "combat", "stopped", "lakes", "closely", "diary", "kings", "flags", "baker", "shock", "walls", "abroad", "ebony", "drawn", "visited", "walker", "beast", "targets", "dodge", "counsel", "pizza", "invited", "yards", "farmers", "queries", "absence", "nearest", "cluster", "vendors", "whereas", "serves", "woods", "partial", "couples", "ranking", "jokes", "sublime", "palace", "verify", "globe", "trusted", "copper", "kerry", "receipt", "nobody", "ghost", "pride", "knowing", "cloudy", "chile", "plenty", "throat", "ignore", "maria", "uniform", "wealth", "vacuum", "dancing", "brass", "writes", "plaza", "quest", "publish", "trans", "pioneer", "booty", "acrobat", "plates", "acres", "venue", "thermal", "essays", "vital", "telling", "fairly", "coastal", "charity", "excel", "modes", "stupid", "harbor", "segment", "realize", "enemy", "puzzle", "rising", "wells", "opens", "insight", "secrets", "lucky", "latter", "thick", "repeat", "penalty", "glasses", "enables", "builder", "vista", "chips", "terry", "flood", "arena", "pupils", "outcome", "casual", "grown", "polish", "lovely", "extras", "centres", "jerry", "clause", "smile", "lands", "troops", "indoor", "armed", "broker", "charger", "cooling", "trucks", "divorce", "laura", "shopper", "partly", "candy", "pills", "tiger", "folks", "sensor", "exposed", "angels", "deputy", "sealed", "loaded", "scenes", "balls", "boost", "founded", "chronic", "icons", "moral", "finger", "keeps", "pound", "locate", "trained", "roses", "bread", "tobacco", "wooden", "motors", "tough", "chest", "pension", "billy", "worship", "herself", "damages", "solve", "shorts", "diverse", "johnny", "facing", "nancy", "tones", "passion", "sight", "defence", "patches", "refund", "towns", "divided", "cyprus", "insider", "makers", "hearts", "worry", "carter", "legacy", "pleased", "danger", "vitamin", "widely", "phrase", "genuine", "raising", "hybrid", "reads", "roles", "glory", "bigger", "billing", "diesel", "versus", "combine", "exceed", "fault", "babies", "examine", "jimmy", "graham", "bristol", "slowly", "rugby", "infant", "sectors", "fluid", "grounds", "regards", "unlike", "baskets", "wright", "proven", "cached", "warren", "studied", "profits", "devil", "grass", "comply", "florist", "cherry", "funeral", "enjoyed", "charlie", "sized", "noticed", "socket", "silent", "signals", "theft", "swing", "symbols", "humans", "analog", "facial", "talent", "dated", "seeker", "wisdom", "shoot", "offset", "payday", "elite", "holders", "poems", "robot", "witness", "collins", "stages", "winds", "powder", "assess", "stones", "gnome", "roots", "losing", "gadgets", "noble", "impacts", "gospel", "shore", "loves", "induced", "knight", "loose", "linking", "appeals", "earned", "illness", "pending", "parker", "teenage", "triple", "cooper", "secured", "unusual", "slots", "routine", "rocks", "titans", "wearing", "sought", "genes", "mounted", "habitat", "median", "scanner", "herein", "horny", "integer", "engaged", "falling", "basics", "carpet", "lenses", "binary", "dropped", "besides", "hosts", "moments", "atlas", "strings", "feels", "torture", "deleted", "ralph", "warner", "inkjet", "wizard", "corps", "actors", "liver", "liable", "morris", "recall", "antenna", "picked", "assumed", "belief", "killing", "bikini", "decor", "lookup", "texts", "brokers", "seasons", "refine", "bidder", "singer", "herald", "fails", "aging", "pissing", "diving", "invite", "suppose", "involve", "terror", "younger", "thirty", "rapidly", "intro", "fisting", "clerk", "mills", "outline", "holland", "jeans", "fonts", "refers", "favor", "sigma", "victim", "demands", "careful", "arrive", "sunset", "tracked", "minimal", "lottery", "framed", "aside", "licence", "essay", "camps", "trace", "packs", "consult", "greatly", "cycling", "inform", "quantum", "intent", "largely", "spoke", "arrow", "rough", "weird", "holes", "blade", "oxygen", "cookie", "meals", "canyon", "meters", "merely", "passes", "pointer", "stretch", "permits", "sleeve", "cleaner", "cricket", "feeding", "stroke", "robin", "strap", "crowd", "customs", "rainbow", "decline", "gloves", "skiing", "cloud", "valve", "proceed", "knife", "shelf", "timing", "liked", "adopt", "denied", "fucked", "outer", "deaths", "rivers", "tales", "nodes", "thumbs", "seeds", "cited", "twelve", "founder", "decade", "dispute", "tired", "adverse", "excerpt", "steam", "drinks", "voices", "acute", "stood", "perfume", "carol", "honest", "restore", "stack", "curve", "creator", "amber", "museums", "coding", "tracker", "passage", "trunk", "hiking", "headset", "waves", "camel", "lamps", "suicide", "juice", "chase", "logical", "sauce", "extract", "panama", "payable", "judges", "retired", "remarks", "decades", "walked", "arising", "afraid", "railway", "pointed", "causing", "mistake", "locked", "fusion", "mineral", "beads", "fortune", "canvas", "parish", "claimed", "screens", "planner", "flows", "stadium", "fewer", "coupon", "nurses", "proxy", "costume", "tagged", "voted", "killer", "bikes", "gates", "bishop", "pulled", "shaped", "farmer", "slave", "heroes", "painted", "artwork", "ethical", "floral", "schemes", "neutral", "fisher", "spears", "dildos", "bedding", "joining", "heading", "equally", "bearing", "combo", "seniors", "worlds", "guilty", "haven", "tablet", "charm", "violent", "basin", "ranch", "cottage", "drunk", "crimes", "toner", "latex", "anymore", "alien", "locator", "broke", "resolve", "thesis", "nylon", "discs", "rocky", "ceiling", "pixels", "anybody", "fleet", "bunch", "totals", "singing", "afford", "optimal", "turner", "sucking", "cents", "spoken", "omega", "stayed", "civic", "manuals", "watched", "saver", "thereof", "grill", "redeem", "rogers", "grain", "regime", "wishes", "depend", "differ", "ranging", "repairs", "breath", "candle", "hanging", "colored", "seeks", "herbal", "loving", "routing", "elegant", "gains", "renewal", "opposed", "deemed", "scoring", "panties", "sisters", "critics", "spots", "hacker", "margin", "solely", "salon", "turbo", "headed", "voters", "madonna", "murphy", "thinks", "soldier", "aimed", "mirrors", "tricks", "reset", "brush", "panels", "assault", "spare", "tongue", "bowling", "danish", "monkey", "skirt", "invest", "honey", "lovers", "atomic", "arabic", "gauge", "faced", "solving", "chains", "sixth", "engage", "deviant", "quoted", "farms", "imports", "cheat", "bronze", "sandy", "suspect", "macro", "sender", "crucial", "tuition", "spouse", "exotic", "viewer", "threats", "puzzles", "damaged", "laugh", "destroy", "pitch", "autos", "perry", "proved", "dozen", "teeth", "cloth", "stamp", "lotus", "salmon", "cargo", "starter", "likes", "butter", "pepper", "weapon", "luggage", "burden", "tapes", "zones", "races", "stylish", "maple", "grocery", "depot", "blend", "finest", "realty", "autumn", "probe", "toilet", "ranked", "jackets", "routes", "packed", "excited", "recover", "timely", "talked", "debug", "delayed", "chuck", "villas", "exclude", "peeing", "brooks", "newton", "anxiety", "bingo", "whilst", "spatial", "ceramic", "prompt", "minds", "fingers", "sunny", "cedar", "qualify", "hopes", "mason", "diagram", "burns", "pumps", "peoples", "victor", "attach", "advised", "spider", "ranges", "pairs", "trails", "interim", "divine", "approve", "chose", "dialog", "venues", "blast", "calcium", "shield", "harvest", "locally", "pickup", "mothers", "candles", "sailing", "sacred", "morocco", "chrome", "tommy", "refused", "brake", "ecology", "congo", "delays", "olive", "scored", "clone", "lambda", "relay", "tears", "oasis", "angry", "silicon", "compete", "lover", "belong", "escort", "rolls", "daddy", "ferry", "rabbit", "seating", "exports", "loads", "heather", "motel", "unions", "warrant", "frozen", "royalty", "scales", "rally", "strain", "somehow", "gained", "dying", "laundry", "stuck", "placing", "stops", "adjust", "filling", "imposed", "silence", "focuses", "soviet", "treaty", "vocal", "trainer", "organ", "volumes", "lemon", "toxic", "implied", "packing", "statute", "satisfy", "shelter", "chapel", "layers", "guided", "mixture", "bench", "rider", "radius", "logging", "borders", "butts", "bobby", "sheep", "wines", "nursery", "harder", "salad", "tender", "paste", "clouds", "staying", "easter", "praise", "veteran", "streams", "landing", "signing", "relax", "hardly", "prairie", "reunion", "sword", "absent", "sells", "hoping", "spirits", "coral", "pixel", "float", "colin", "paths", "bubble", "acquire", "tribune", "vessel", "acids", "viruses", "cheaper", "dairy", "admit", "fancy", "leasing", "beliefs", "squad", "analyze", "scroll", "relate", "wages", "suffer", "forests", "invalid", "martial", "males", "retain", "colours", "execute", "tunnel", "genres", "patents", "chaos", "wheat", "beaver", "eagles", "bases", "accused", "unity", "bride", "defines", "begun", "packets", "anchor", "socks", "parade", "trigger", "beaches", "folders", "routers", "pendant", "dresses", "baptist", "hiring", "clocks", "females", "fever", "cuisine", "surely", "theorem", "stylus", "drums", "topless", "chicks", "cattle", "radical", "rover", "reload", "flame", "tanks", "elderly", "bolivia", "spell", "hottest", "alleged", "compile", "webster", "struck", "bridal", "annex", "tribal", "curious", "freight", "rebate", "eclipse", "shuttle", "cycles", "affects", "detect", "sluts", "fastest", "butler", "injured", "payroll", "courier", "hints", "tribute", "wired", "immune", "rarely", "genesis", "barrier", "argue", "trains", "metals", "bicycle", "letting", "arise", "thereby", "advise", "bottles", "boxing", "bangkok", "chess", "survive", "menus", "reveal", "canal", "amino", "herbs", "clinics", "lying", "strict", "drill", "offense", "protest", "hobby", "tries", "washing", "trick", "enquiry", "closure", "timber", "intense", "showers", "ruling", "steady", "drops", "wider", "sensors", "screw", "hourly", "blame", "geneva", "handed", "intake", "heavily", "fifty", "headers", "uncle", "assure", "devoted", "sodium", "randy", "hormone", "timothy", "brick", "naval", "bridges", "decent", "casting", "shortly", "donna", "warrior", "diploma", "cabin", "copying", "fired", "trivia", "grammar", "tires", "hazard", "retro", "anger", "suits", "chances", "bizarre", "fruits", "ribbon", "startup", "kissing", "handy", "exempt", "crops", "reduces", "guild", "capitol", "dishes", "nervous", "refuse", "extends", "replica", "tribe", "trades", "superb", "trinity", "handled", "legends", "floors", "exhaust", "speaks", "burton", "copied", "scotia", "farming", "gibson", "roller", "batch", "alter", "latino", "edges", "mixing", "handles", "skilled", "fitted", "harmony", "asthma", "twins", "amend", "reward", "sprint", "chick", "inputs", "genome", "escorts", "thong", "medal", "coaches", "vessels", "harbour", "walks", "sucks", "knives", "arrange", "honors", "booth", "indie", "unified", "bones", "breed", "ignored", "polar", "fallen", "precise", "invoice", "gather", "backed", "motels", "forming", "embassy", "slight", "amongst", "arrest", "horizon", "deeply", "toolbox", "marina", "prizes", "patio", "surfing", "optics", "pursue", "attract", "beans", "disable", "snake", "succeed", "lending", "plains", "karaoke", "lonely", "hereby", "observe", "berry", "collar", "racial", "mobiles", "terrace", "replied", "seafood", "novels", "playboy", "ought", "safely", "finite", "kidney", "fixes", "sends", "durable", "allied", "throws", "roster", "spencer", "timer", "tablets", "tuning", "gotten", "futures", "verse", "highs", "wanting", "custody", "scratch", "rocket", "bullet", "towers", "racks", "nasty", "tumor", "watts", "forty", "tubes", "priest", "queue", "trance", "locale", "bundle", "hammer", "runner", "notion", "skins", "mailed", "arctic", "exams", "rewards", "beneath", "defend", "seventh", "welsh", "belly", "stolen", "soonest", "lenders", "fitting", "agrees", "surplus", "elder", "sonic", "cheers", "zoning", "gravity", "thumb", "guitars", "essence", "mighty", "galaxy", "caring", "twist", "stomach", "buried", "ranks", "debut", "anatomy", "defects", "marker", "clarity", "settled", "folding", "airfare", "vaccine", "penny", "robust", "porter", "jungle", "ivory", "alpine", "remix", "alias", "newer", "spice", "implies", "cooler", "donor", "tension", "trash", "shapes", "manor", "breeds", "rapids", "disco", "bailey", "eternal", "metric", "minus", "varied", "closest", "actress", "assign", "tigers", "aurora", "slides", "lender", "shade", "chorus", "rhythm", "digit", "argued", "dietary", "sudden", "lions", "pools", "lyric", "speeds", "matched", "warming", "vocals", "chubby", "grave", "burner", "gentle", "deeper", "footage", "worthy", "reveals", "saints", "carries", "devon", "saves", "lobby", "punch", "cowboy", "karma", "consist", "queens", "tribes", "defeat", "clicks", "naughty", "hazards", "insured", "harper", "tenant", "tattoo", "shake", "algebra", "shadows", "holly", "silly", "mercy", "freely", "sunrise", "belongs", "readily", "fence", "nudist", "ensures", "legally", "shame", "fatal", "remedy", "briefly", "genius", "fighter", "flesh", "retreat", "adapted", "barely", "estates", "borough", "failing", "marble", "jesse", "surrey", "modular", "giants", "balloon", "solved", "magnet", "cayman", "jaguar", "sheer", "posing", "urgent", "infants", "gothic", "witch", "puppy", "graphs", "revenge", "expires", "enemies", "accepts", "patrol", "smell", "roughly", "sticker", "divide", "satin", "deserve", "promo", "worried", "tunes", "garbage", "phrases", "boring", "reaches", "schema", "quizzes", "prefix", "barrel", "typing", "nerve", "planets", "deficit", "boulder", "renew", "coupled", "floppy", "texture", "thunder", "caution", "locks", "namely", "euros", "pirates", "aerial", "rebel", "origins", "hired", "makeup", "textile", "indexes", "licking", "markers", "weights", "lasting", "wicked", "kills", "pushed", "slope", "reggae", "surname", "nails", "evident", "whats", "rides", "rehab", "allergy", "twisted", "merit", "enzyme", "planes", "tackle", "disks", "condo", "fairy", "builds", "shaft", "kitty", "drain", "monte", "fires", "blessed", "favors", "potato", "panic", "sticks", "leone", "excuse", "reforms", "onion", "strand", "lawsuit", "cheque", "banners", "reject", "circles", "italic", "beats", "merry", "scuba", "passive", "valued", "courage", "gazette", "batman", "dried", "settle", "knights", "palmer", "derby", "altered", "scenic", "sewing", "celebs", "propose", "lighter", "tactics", "trusts", "pillow", "shorter", "relying", "finals", "steal", "parcel", "refined", "fifteen", "fears", "predict", "acrylic", "rolled", "tuner", "toddler", "flavor", "alike", "hungry", "blocked", "strikes", "lesser", "dressed", "scout", "dealt", "charms", "trader", "bucks", "denial", "thrown", "prepaid", "raises", "electro", "badge", "wrist", "heath", "ballot", "varying", "trustee", "squirt", "realm", "jenny", "helmet", "tsunami", "scholar", "nickel", "buses", "geology", "coating", "wallet", "cleared", "boating", "corners", "broader", "rouge", "yeast", "coated", "intend", "hitting", "beings", "aquatic", "habits", "gilbert", "brook", "outputs", "insulin", "assured", "accent", "eleven", "wives", "ambient", "utilize", "mileage", "adaptor", "auburn", "unlock", "pledge", "vampire", "relates", "xerox", "merger", "framing", "sorts", "armor", "riders", "remark", "dozens", "varies", "picking", "guards", "nudity", "pockets", "granny", "viral", "inquire", "pipes", "laden", "merge", "chassis", "pushing", "fleece", "pierce", "craps", "frost", "sally", "yacht", "prefers", "breach", "whale", "mustang", "wiring", "pastor", "shark", "phases", "emerald", "grows", "cliff", "tract", "ballet", "bumper", "garlic", "hostels", "shine", "banned", "briefs", "ozone", "radios", "tariff", "pasta", "muscles", "serum", "wrapped", "swift", "focal", "distant", "decimal", "samba", "hostel", "employ", "penguin", "magical", "miracle", "reprint", "yearly", "wound", "belle", "hamburg", "fathers", "marvel", "lined", "petite", "terrain", "strips", "gossip", "rangers", "rotary", "boxed", "cubic", "kinase", "skirts", "labeled", "marking", "sheriff", "griffin", "spies", "elect", "deadly", "bunny", "chevy", "rounds", "longest", "flyer", "dosage", "baking", "needle", "baths", "brakes", "nirvana", "sticky", "destiny", "madness", "climb", "blowing", "heated", "cardiac", "brutal", "token", "seekers", "yields", "suited", "numeric", "skating", "emperor", "belts", "blacks", "rebates", "burke", "proudly", "pulling", "obesity", "curves", "touring", "vertex", "tomato", "expired", "travels", "flush", "waiver", "delight", "counted", "declare", "johns", "valves", "donors", "jewel", "teddy", "teaches", "tragedy", "dryer", "painful", "velvet", "ruled", "prayers", "funky", "nowhere", "joins", "lately", "scary", "banana", "cakes", "bloody", "mixer", "remind", "tooth", "stays", "affair", "drove", "washer", "upset", "beside", "mines", "rebound", "logan", "mentor", "fought", "metres", "pencil", "freeze", "titled", "sphere", "ratios", "concord", "walnut", "lance", "ladder", "workout", "colon", "lanes", "purse", "stating", "align", "bless", "crest", "triumph", "welding", "orgasm", "alloy", "condos", "plots", "gently", "locking", "draws", "fridge", "blanket", "bloom", "justify", "blades", "loops", "surge", "trauma", "advert", "possess", "vanilla", "picnic", "souls", "spank", "hollow", "vault", "groove", "pursuit", "wires", "mails", "backing", "sleeps", "endless", "figured", "orbit", "bacon", "heater", "colony", "cannon", "circus", "spine", "trout", "cooked", "fatty", "pressed", "scanned", "hunger", "surgeon", "cement", "missile", "closes", "assists", "auditor", "violin", "prophet", "bracket", "oxide", "modems", "harmful", "glucose", "phantom", "turtle", "warned", "neural", "fossil", "badly", "apollo", "robots", "scoop", "earning", "mailman", "nested", "movers", "verbal", "blink", "novelty", "tiles", "fuzzy", "grams", "budgets", "render", "carmen", "erotica", "forge", "dense", "brave", "awful", "impose", "viewers", "enters", "savage", "willow", "resumes", "existed", "wagon", "favour", "knock", "peers", "optimum", "quilt", "mounts", "refresh", "subtle", "stripes", "cradle", "mambo", "flour", "choir", "blond", "expects", "jumping", "fabrics", "polymer", "hygiene", "poultry", "virtue", "burst", "bouquet", "mandate", "corpus", "fibre", "shades", "indices", "daisy", "cursor", "donated", "stuffed", "insects", "crude", "maiden", "viking", "myrtle", "bored", "cleanup", "bother", "mating", "compute", "redhead", "arrives", "tractor", "unwrap", "fares", "resist", "hoped", "safer", "touched", "cologne", "wishing", "ranger", "marsh", "scared", "theta", "asylum", "stake", "outlets", "arbor", "poison", "costly", "stitch", "rifle", "notable", "warfare", "inland", "racism", "accord", "modest", "gamers", "sorting", "liaison", "unused", "bulbs", "sandals", "insure", "clarify", "waist", "fatigue", "patriot", "sewer", "treats", "exceeds", "gallon", "battles", "traders", "bitter", "burned", "dragons", "romeo", "turks", "demos", "sided", "depart", "grading", "tenants", "minded", "resin", "allies", "crossed", "linen", "seals", "nominal", "decay", "quartz", "eighth", "usher", "buffet", "skate", "hackers", "granite", "lynch", "masses", "athlete", "franc", "enforce", "adviser", "flats", "booklet", "heels", "voter", "towel", "ginger", "suburbs", "imagery", "sears", "flies", "crying", "crane", "rotten", "garnet", "habit", "honour", "useless", "coupe", "manages", "erosion", "peters", "clever", "primer", "lords", "tends", "handbag", "bypass", "sixty", "exploit", "orgies", "hogtied", "spark", "pathway", "shallow", "spike", "plated", "drawer", "spectra", "lifting", "curtain", "davies", "pilots", "mailbox", "humour", "caller", "tonga", "imprint", "goodbye", "viable", "emerged", "defect", "poorly", "goddess", "backs", "magnets", "argues", "soils", "chapman", "organs", "loyalty", "beloved", "beating", "hunks", "offence", "expands", "lithium", "sedan", "facials", "airways", "refill", "sailor", "lining", "banquet", "cares", "flora", "statue", "equals", "hardy", "jumper", "caravan", "harness", "majors", "bells", "freeman", "denim", "puppies", "trophy", "emotion", "sights", "liquor", "wounded", "doses", "educate", "baked", "glove", "spinal", "sooner", "enacted", "tenure", "plush", "weber", "biotech", "nelly", "fulfill", "urged", "brent", "gaining", "shifts", "adapt", "therein", "fuels", "greens", "naming", "stern", "shawn", "slaves", "dentist", "crafted", "tutor", "idiot", "mickey", "debit", "aliens", "domino", "edits", "raven", "strains", "slice", "tanning", "gambia", "aspen", "lacking", "angles", "lemma", "sensing", "cowboys", "flames", "halls", "pause", "relaxed", "demon", "handler", "decides", "caption", "toledo", "asses", "compass", "closet", "couch", "evolved", "downs", "rogue", "unfair", "rebuild", "vacant", "fixing", "hiding", "shelves", "cleaned", "honored", "optic", "insect", "diaries", "chili", "grief", "sweat", "dolphin", "wonders", "masks", "celeb", "lateral", "quake", "alley", "sanders", "refunds", "twain", "breeze", "debates", "buffy", "snacks", "booster", "taxable", "saddle", "malaria", "loyal", "torrent", "renal", "fedora", "odyssey", "spite", "capita", "imply", "freezer", "wholly", "chill", "embrace", "liner", "manila", "purely", "lifts", "vivid", "enroll", "daemon", "buddies", "alarms", "hunters", "crashes", "stairs", "acted", "hotline", "skull", "servant", "falcon", "jointly", "avoided", "terrier", "renewed", "variant", "riley", "critic", "squares", "ninja", "voucher", "margins", "sands", "bucket", "steak", "commits", "cobra", "subset", "threw", "zombie", "recruit", "bidders", "wherein", "dessert", "ninth"];
+const TARGETS = ["planet", "garden", "castle", "market", "pencil", "orange", "winter", "master", "danger", "pocket", "bridge", "silver", "wonder", "candle", "forest", "hunter", "jacket", "temple"];
+</script>
+<script>
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+function sample(arr,n){const c=arr.slice();for(let i=c.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[c[i],c[j]]=[c[j],c[i]];}return c.slice(0,n);}
+function universals(words){let s=new Set(words[0]);for(let k=1;k<words.length;k++){const t=new Set(words[k]);s=new Set([...s].filter(c=>t.has(c)));}return s;}
+
+// ---------- state ----------
+let target, targetLetters, banked, strikes, corrects, run, holdTimer, resolved, over, settled, lastL, trainedThisRun;
+const cells=[]; const CHARS=" ABCDEFGHIJKLMNOPQRSTUVWXYZ"; const BOARD_W=7;
+let FEED=[];   // feed words with all-distinct letters (set at boot)
+const BASE_HOLD=2200, MIN_HOLD=780;
+function holdTime(){return Math.max(MIN_HOLD, Math.round(BASE_HOLD*Math.pow(0.93,corrects)));}
+function speedFactor(){return (BASE_HOLD/holdTime());}
+
+// ---------- Solari board ----------
+function initBoard(){
+  const b=$('board'); b.innerHTML=''; cells.length=0;
+  for(let i=0;i<BOARD_W;i++){
+    const c=document.createElement('div'); c.className='tile';
+    const g=document.createElement('span'); g.textContent='';
+    c.appendChild(g); b.appendChild(c);
+    const cell={el:c,glyph:g,idx:0,ch:' '};
+    c.onclick=()=>{ if(settled && !resolved && !over && cell.ch!==' ') tap(cell.ch, cell.el); };
+    cells.push(cell);
+  }
+}
+function flap(cell){ cell.el.animate([{transform:'rotateX(0deg)'},{transform:'rotateX(-70deg)'},{transform:'rotateX(0deg)'}],{duration:70,easing:'ease-in-out'}); }
+function riffleCell(cell,target,done){        // target is a lowercase letter
+  const up=target.toUpperCase(); const tIdx=CHARS.indexOf(up); let steps=7+(Math.random()*5|0);
+  const iv=setInterval(()=>{
+    if(steps<=0){ cell.idx=tIdx; cell.ch=target; cell.glyph.textContent=up; flap(cell); clearInterval(iv); done&&done(); return; }
+    cell.idx=(cell.idx+1)%CHARS.length; const ch=CHARS[cell.idx]; cell.glyph.textContent=(ch===' '?'':ch); flap(cell); steps--;
+  },34);
+}
+function centerPad(w){ const arr=Array(BOARD_W).fill(' '); const left=(BOARD_W-w.length)>>1; for(let i=0;i<w.length;i++) arr[left+i]=w[i]; return arr; }
+function showWord(word){
+  settled=false; clearTimeout(holdTimer);
+  const arr=centerPad(word); const nLetters=arr.filter(c=>c!==' ').length; let done=0;
+  arr.forEach((ch,i)=>{
+    cells[i].el.className='tile';
+    if(ch===' '){ cells[i].glyph.textContent=''; cells[i].ch=' '; }
+    else setTimeout(()=>riffleCell(cells[i],ch,()=>{ if(++done>=nLetters) onSettled(arr); }), i*30);
+  });
+}
+function onSettled(arr){
+  settled=true;
+  const train=$('training').checked;
+  if(train) trainedThisRun=true;   // any training glow = assisted run
+  arr.forEach((ch,i)=>{
+    if(ch===' ') return;
+    if(train && ch===run.L) cells[i].el.classList.add('through');
+    if(banked.has(ch)) cells[i].el.classList.add('have');
+  });
+  clearTimeout(holdTimer);
+  holdTimer=setTimeout(()=>{ if(!resolved){resolved=true; nextWord();} }, holdTime());
+}
+
+// ---------- HUD ----------
+// tube centers as % of the housing image — NUDGE THESE to sit on the painted tubes
+const TUBES=[{x:19.5,y:13},{x:26.5,y:13},{x:33.5,y:13},{x:66.5,y:13},{x:73.5,y:13},{x:80.5,y:13}];
+let tubeEls=[], pipEls=[];
+function buildCrown(){   // cathodes: pure living glow, all six, always
+  const host=$('tubes'); host.innerHTML=''; tubeEls=[];
+  TUBES.forEach(t=>{
+    const d=document.createElement('div'); d.className='tubefx';
+    d.style.left=t.x+'%'; d.style.top=t.y+'%';
+    d.innerHTML='<div class="bloom"></div>';
+    host.appendChild(d); tubeEls.push(d);
+  });
+}
+function buildStrikes(){
+  const host=$('strikeline'); host.innerHTML=''; pipEls=[];
+  for(let i=0;i<6;i++){ const p=document.createElement('div'); p.className='spip'; host.appendChild(p); pipEls.push(p); }
+}
+function updateStrikes(){
+  for(let i=0;i<6;i++) pipEls[i].classList.toggle('lost', i<strikes);
+}
+function buildBlanks(){const b=$('blanks');b.innerHTML='';for(let i=0;i<targetLetters.size;i++){const d=document.createElement('div');d.className='blank';b.appendChild(d);}}  // slots = UNIQUE letters to collect
+function updateBlanks(){const done=banked.size,els=$('blanks').children;for(let i=0;i<els.length;i++)els[i].className='blank'+(i<done?' done':'');}
+function renderPool(){const p=$('pool');p.innerHTML='';sample([...banked],banked.size).forEach(ch=>{const c=document.createElement('div');c.className='chip';c.textContent=ch.toUpperCase();p.appendChild(c);});}
+
+// ---------- feed ----------
+function buildRun(){
+  let unb=[...targetLetters].filter(c=>!banked.has(c));   // only letters still needed
+  if(!unb.length) unb=[...targetLetters];
+  let choices=(unb.length>1)?unb.filter(c=>c!==lastL):unb; // on a silent switch, change letter
+  if(!choices.length) choices=unb;
+  const L=choices[Math.random()*choices.length|0]; lastL=L;
+  const cands=FEED.filter(w=>w.includes(L));   // distinct-letter feed words only
+  const len=5+(Math.random()*3|0);   // 5-7 word patience window before it switches
+  for(let t=0;t<300;t++){const p=sample(cands,len);const u=universals(p);if(u.size===1&&u.has(L))return{L,words:p,i:0};}
+  for(let t=0;t<300;t++){const p=sample(cands,len);const u=universals(p);if([...u].every(c=>targetLetters.has(c)))return{L,words:p,i:0};}
+  return {L,words:sample(cands,len),i:0};
+}
+function nextWord(){
+  if(over) return;
+  if(!run || run.i>=run.words.length) run=buildRun();
+  const word=run.words[run.i++];
+  resolved=false;
+  $('speed').textContent='⚡ '+speedFactor().toFixed(1)+'×';
+  showWord(word);   // holdTimer starts once the word settles
+}
+
+// ---------- interaction ----------
+function tap(ch,tile){
+  if(resolved||over) return;
+  resolved=true; clearTimeout(holdTimer);
+  if(targetLetters.has(ch)){
+    if(!banked.has(ch)){
+      banked.add(ch); corrects++; run=null; tile.classList.add('good'); renderPool(); updateBlanks();
+      if(banked.size===targetLetters.size){ setTimeout(endgame,500); return; }
+    } else { tile.classList.add('good'); }   // already have it: safe, no reward
+  } else {
+    strikes++; corrects=Math.max(0,corrects-2); tile.classList.add('bad'); updateStrikes();
+    if(strikes>=6){ setTimeout(lose,500); return; }
+  }
+  setTimeout(nextWord,440);
+}
+
+// ---------- lifecycle ----------
+function newGame(){
+  target=TARGETS[Math.random()*TARGETS.length|0];
+  targetLetters=new Set(target);
+  banked=new Set(); strikes=0; corrects=0; over=false; run=null; settled=false; lastL=null; trainedThisRun=false;
+  $('over').classList.add('hidden'); $('endgame').classList.add('hidden'); $('start').classList.add('hidden');
+  $('targetName').textContent='WORD · '+target.length;
+  buildCrown(); buildStrikes(); buildBlanks(); renderPool(); nextWord();
+}
+function startGame(){ $('start').classList.add('hidden'); newGame(); }
+
+// ---------- endgame ----------
+function endgame(){
+  over=true; clearTimeout(holdTimer);
+  const s=$('scrambled'); s.innerHTML='';
+  sample([...target],target.length).forEach(ch=>{const c=document.createElement('div');c.className='chip';c.textContent=ch.toUpperCase();s.appendChild(c);});  // FULL multiset (both E's in TEMPLE)
+  $('solveMsg').textContent=''; $('solveInput').value='';
+  $('endgame').classList.remove('hidden'); $('solveInput').focus();
+}
+function checkSolve(){
+  const g=$('solveInput').value.trim().toLowerCase();
+  if(g===target){ $('endgame').classList.add('hidden'); win(); }
+  else { $('solveMsg').textContent='Not the word — try again.'; }
+}
+function revealAnswer(){ $('endgame').classList.add('hidden'); win(true); }
+function win(gaveUp){
+  over=true;
+  const flawless = !gaveUp && strikes===0;
+  const perfect = flawless && !trainedThisRun;    // real badge
+  const trainedClear = flawless && trainedThisRun; // greyed preview badge
+  const badge=$('badge');
+  badge.classList.toggle('hidden', !(perfect||trainedClear));
+  badge.classList.toggle('locked', trainedClear);
+  let title, extra;
+  if(gaveUp){ title='THE WORD WAS'; extra=''; }
+  else if(perfect){ title='THE REAL McCOY'; extra='Flawless — not a single tube lost. The genuine article. '; }
+  else if(trainedClear){ title='DRESS REHEARSAL'; extra='Clean as a whistle, sport — but the wheels were on. Take \'em off and the badge is yours for keeps. '; }
+  else { title='THE BEE\'S KNEES'; extra='Took some heat, but you got the goods. '; }
+  $('overTitle').textContent=title;
+  $('overMsg').innerHTML='<span class="big">'+target.toUpperCase()+'</span><br><br>'+extra+'Strikes used: '+strikes+' / 6.';
+  $('over').classList.remove('hidden');
+}
+function previewBadge(){   // temporary: see the badge without earning it
+  over=true; clearTimeout(holdTimer);
+  $('badge').classList.remove('hidden');
+  $('overTitle').textContent='PERFECT';
+  $('overMsg').innerHTML='<span class="big">EXAMPLE</span><br><br>Badge preview.';
+  $('over').classList.remove('hidden');
+}
+function lose(){
+  over=true;
+  $('overTitle').textContent='LIGHTS OUT';
+  $('overMsg').innerHTML='Six strikes and the joint goes dark. The word was <span class="big">'+target.toUpperCase()+'</span>';
+  $('over').classList.remove('hidden');
+}
+$('solveInput').addEventListener('keydown',e=>{if(e.key==='Enter')checkSolve();});
+
+// ---------- boot ----------
+FEED = POOL.filter(w=>new Set(w).size===w.length);   // no repeated-letter feed words
+initBoard();
+</script>
+</body>
+</html>
